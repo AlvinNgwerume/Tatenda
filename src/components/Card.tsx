@@ -167,7 +167,7 @@ function renderPhotoPlateCanvas(img: HTMLImageElement, plate: MonographPlate): H
     sx = (srcW - sw) / 2;
   } else {
     sh = srcW / targetRatio;
-    sy = Math.max(0, (srcH - sh) * 0.35);
+    sy = Math.max(0, (srcH - sh) * 0.22);
   }
 
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, PHOTO_TEX_W, PHOTO_TEX_H);

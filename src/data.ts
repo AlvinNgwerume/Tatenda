@@ -46,15 +46,199 @@ export const FEATURED_INDICES = {
 
 const HIGHLIGHT_SET = new Set<number>(Object.values(FEATURED_INDICES));
 
+/**
+ * Sixteen authentic, unenhanced family photographs distributed evenly around
+ * the 3D sphere so every angle reveals real moments from Tatenda's early life.
+ */
+const SPHERE_ATTACHED_PHOTOS: Record<
+  number,
+  {
+    id: string;
+    label: string;
+    title: string;
+    date: string;
+    location: string;
+    image: string;
+    thumbnail: string;
+    note: string;
+  }
+> = {
+  0: {
+    id: 'sphere-birth-family',
+    label: 'Day 0',
+    title: 'Mom, Dad & Tatenda',
+    date: 'Birth · Delivery Room',
+    location: 'Delivery Room',
+    image: '/assets/sphere/birth-family.jpg',
+    thumbnail: '/assets/sphere/birth-family-thumb.jpg',
+    note: 'The very first family portrait—Mom, Dad, and newborn Tatenda seconds after arrival.',
+  },
+  2: {
+    id: 'sphere-birth-beanie',
+    label: 'Arrival',
+    title: 'First Beanie',
+    date: 'Birth · Hospital',
+    location: 'Hospital Room',
+    image: '/assets/sphere/birth-beanie.jpg',
+    thumbnail: '/assets/sphere/birth-beanie-thumb.jpg',
+    note: 'Newborn Tatenda resting peacefully in his first knit beanie and swaddle.',
+  },
+  4: {
+    id: 'sphere-birth-mom',
+    label: 'Mom',
+    title: 'First Cuddle',
+    date: 'Birth · Hospital',
+    location: 'Hospital Room',
+    image: '/assets/sphere/birth-mom.jpg',
+    thumbnail: '/assets/sphere/birth-mom-thumb.jpg',
+    note: 'Mom holding newborn Tatenda close in the quiet hospital morning.',
+  },
+  6: {
+    id: 'sphere-birth-dad',
+    label: 'Dad',
+    title: 'First Dressing',
+    date: 'Birth · Hospital',
+    location: 'Hospital Room',
+    image: '/assets/sphere/birth-dad.jpg',
+    thumbnail: '/assets/sphere/birth-dad-thumb.jpg',
+    note: 'Dad leaning gently over the bed to dress newborn Tatenda in yellow.',
+  },
+  8: {
+    id: 'sphere-open-eyes',
+    label: 'Awake',
+    title: 'Open Eyes',
+    date: 'Early Weeks · Crib',
+    location: 'Home Nursery',
+    image: '/assets/sphere/open-eyes.jpg',
+    thumbnail: '/assets/sphere/open-eyes-thumb.jpg',
+    note: 'Wide-awake newborn Tatenda taking in the room from his crib.',
+  },
+  10: {
+    id: 'sphere-mom-home',
+    label: 'Home',
+    title: 'Mom & Tatenda at Home',
+    date: 'Early Weeks · Home',
+    location: 'Home',
+    image: '/assets/sphere/mom-home.jpg',
+    thumbnail: '/assets/sphere/mom-home-thumb.jpg',
+    note: 'Quiet gaze between Mom and Tatenda in the warmth of home.',
+  },
+  12: {
+    id: 'sphere-with-gogo',
+    label: 'Gogo',
+    title: 'With Gogo',
+    date: 'Family Visit',
+    location: 'Family Living Room',
+    image: '/assets/sphere/with-gogo.jpg',
+    thumbnail: '/assets/sphere/with-gogo-thumb.jpg',
+    note: 'Gogo smiling down proudly while cradling newborn Tatenda.',
+  },
+  14: {
+    id: 'sphere-uncles-1',
+    label: 'Uncle',
+    title: 'Quiet Nap Beside Uncle',
+    date: 'Family Visit',
+    location: 'Home',
+    image: '/assets/sphere/uncles-1.jpg',
+    thumbnail: '/assets/sphere/uncles-1-thumb.jpg',
+    note: 'A calm afternoon nap right beside Uncle.',
+  },
+  16: {
+    id: 'sphere-uncles-2',
+    label: 'Uncle',
+    title: 'In Blue Onesie',
+    date: 'Family Visit',
+    location: 'Family Room',
+    image: '/assets/sphere/uncles-2.jpg',
+    thumbnail: '/assets/sphere/uncles-2-thumb.jpg',
+    note: 'Held safely in Uncle’s arms dressed in his cozy blue fleece.',
+  },
+  18: {
+    id: 'sphere-tummy-time',
+    label: 'Play',
+    title: 'Tummy Time',
+    date: 'Early Months',
+    location: 'Play Cushion',
+    image: '/assets/sphere/tummy-time.jpg',
+    thumbnail: '/assets/sphere/tummy-time-thumb.jpg',
+    note: 'Bright eyes and a playful tongue out during tummy time.',
+  },
+  21: {
+    id: 'sphere-wonder-blanket',
+    label: 'Wonder',
+    title: 'Looking Up',
+    date: 'Early Months',
+    location: 'Soft Blanket',
+    image: '/assets/sphere/wonder-blanket.jpg',
+    thumbnail: '/assets/sphere/wonder-blanket-thumb.jpg',
+    note: 'Hands curled tight, eyes wide with curiosity looking upward.',
+  },
+  24: {
+    id: 'sphere-mom-laugh',
+    label: 'Joy',
+    title: 'Laughing With Mom',
+    date: 'Early Months',
+    location: 'Family Outing',
+    image: '/assets/sphere/mom-laugh.jpg',
+    thumbnail: '/assets/sphere/mom-laugh-thumb.jpg',
+    note: 'Mom laughing brightly while Tatenda peeks up from her arm.',
+  },
+  27: {
+    id: 'sphere-xmas-mom',
+    label: 'Holiday',
+    title: 'First Christmas With Mom',
+    date: 'First Christmas',
+    location: 'Home Tree',
+    image: '/assets/sphere/first-christmas-mom.jpg',
+    thumbnail: '/assets/sphere/first-christmas-mom-thumb.jpg',
+    note: 'Standing beside the Christmas tree with Mom in festive reindeer antlers.',
+  },
+  45: {
+    id: 'sphere-xmas-santa',
+    label: 'Festive',
+    title: 'First Christmas Gift',
+    date: 'First Christmas',
+    location: 'Home',
+    image: '/assets/sphere/first-christmas-santa.jpg',
+    thumbnail: '/assets/sphere/first-christmas-santa-thumb.jpg',
+    note: 'Peeking through holiday wrapping paper wearing his Santa hat.',
+  },
+  46: {
+    id: 'sphere-big-smile',
+    label: 'Smiles',
+    title: 'Morning Joy on the Bed',
+    date: 'Growing Up',
+    location: 'Bedroom',
+    image: '/assets/sphere/big-smile-bed.jpg',
+    thumbnail: '/assets/sphere/big-smile-bed-thumb.jpg',
+    note: 'A huge open-mouthed laugh bouncing in the morning sunlight.',
+  },
+  47: {
+    id: 'sphere-park-steps',
+    label: 'Steps',
+    title: 'Walk in the Park',
+    date: 'Growing Up',
+    location: 'Park Lawn',
+    image: '/assets/sphere/park-steps.jpg',
+    thumbnail: '/assets/sphere/park-steps-thumb.jpg',
+    note: 'Arms outstretched taking confident steps across the open park grass.',
+  },
+};
+
 export const INITIAL_SPHERE_SLOTS: SphereSlotMeta[] = SPHERE_POSITIONS.map((pos, i) => {
   const azimuth = Math.atan2(pos.x, pos.z);
   const elevation = Math.asin(Math.max(-1, Math.min(1, pos.y / GLOBE_RADIUS)));
   const isFeatured = HIGHLIGHT_SET.has(i);
+  const hasPhoto = Boolean(SPHERE_ATTACHED_PHOTOS[i]);
   return {
     index: i,
     position: pos,
-    // Highlighted plates are slightly larger; blank archival plates stay subtly uneven
-    baseScale: isFeatured ? 1.24 : 0.68 + seededUnit(i + 1) * 0.42,
+    // Highlighted milestone plates are slightly larger; photo archive plates stay crisp & prominent
+    baseScale: isFeatured
+      ? 1.24
+      : hasPhoto
+      ? 0.96 + seededUnit(i + 1) * 0.16
+      : 0.68 + seededUnit(i + 1) * 0.36,
     azimuth,
     elevation,
   };
@@ -216,7 +400,29 @@ export function buildDefaultPlates(): MonographPlate[] {
       continue;
     }
 
+    const attached = SPHERE_ATTACHED_PHOTOS[i];
     const plateNumber = String(i + 1).padStart(2, '0');
+
+    if (attached) {
+      plates.push({
+        index: i,
+        id: attached.id,
+        label: attached.label,
+        title: attached.title,
+        accession: `PL. ${plateNumber}`,
+        ageYear: 0,
+        date: attached.date,
+        location: attached.location,
+        image: attached.image,
+        thumbnail: attached.thumbnail,
+        note: attached.note,
+        detail: 'Original unenhanced family photograph on the sphere.',
+        isHighlighted: false,
+        isAnnualMilestone: false,
+      });
+      continue;
+    }
+
     plates.push({
       index: i,
       id: `plate-${plateNumber}`,
@@ -227,7 +433,7 @@ export function buildDefaultPlates(): MonographPlate[] {
       date: 'Open slot',
       location: 'To be added',
       image: null,
-      note: 'An unexposed archival plate held open on the sphere for an ordinary afternoon, a trip, or a small turning point still to come.',
+      note: 'An unexposed archival plate held open on the sphere for an ordinary afternoon, a trip, or a family message still to come.',
       isHighlighted: false,
       isAnnualMilestone: false,
     });

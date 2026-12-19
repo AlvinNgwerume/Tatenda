@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Heart } from 'lucide-react';
 import { FEATURED_INDICES } from '../data';
 import type { MonographPlate } from '../types';
 
@@ -26,7 +26,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     key: 'birth',
     label: 'Birth',
     caption: 'PL. 00 · Arrival',
-    className: 'top-[13%] left-[4%] md:left-[7%] w-28 sm:w-36 lg:w-44',
+    className: 'top-[13%] sm:top-[13%] left-[4%] md:left-[7%] w-24 sm:w-36 lg:w-44',
     floatClass: 'animate-hero-float-a',
     pointerFactor: -26,
     scrollFactor: -0.18,
@@ -36,7 +36,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     key: 'age1',
     label: '@1',
     caption: 'PL. 01 · First Light',
-    className: 'top-[16%] right-[4%] md:right-[8%] w-28 sm:w-36 lg:w-42',
+    className: 'top-[14%] sm:top-[16%] right-[4%] md:right-[8%] w-24 sm:w-36 lg:w-42',
     floatClass: 'animate-hero-float-b',
     pointerFactor: 32,
     scrollFactor: -0.24,
@@ -177,6 +177,11 @@ export default function FloatingHero({
       ref={sectionRef}
       className="relative w-full h-[calc(100svh-4rem)] min-h-[600px] max-h-[980px] overflow-hidden bg-gradient-to-b from-[#CCE2F2] via-[#E6F1F8] to-[#FAF9F5] flex items-center justify-center"
     >
+      {/* Mobile-only eyebrow positioned cleanly above floating images and clouds */}
+      <p className="sm:hidden pointer-events-none absolute top-4 inset-x-0 z-30 text-center font-mono text-[10px] tracking-[0.2em] uppercase text-[#2D4A66] px-4">
+        Vol 1 · Documentary Monograph
+      </p>
+
       {/* Ambient Sun & Horizon Glow */}
       <div
         ref={sunRef}
@@ -325,26 +330,30 @@ export default function FloatingHero({
       {/* Centered Editorial Hero Lockup */}
       <div
         ref={copyRef}
-        className="relative z-20 max-w-2xl mx-auto px-6 text-center will-change-transform"
+        className="relative z-20 max-w-2xl mx-auto px-6 pt-16 sm:pt-0 text-center will-change-transform"
       >
-        <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#2D4A66] mb-3">
+        <p className="hidden sm:block font-mono text-[11px] tracking-[0.22em] uppercase text-[#2D4A66] mb-3">
           Vol 1 · Documentary Monograph
         </p>
 
-        <h1 className="font-display text-[clamp(2.8rem,6.5vw,5.25rem)] font-medium leading-[1.0] tracking-[-0.025em] text-[#162230] text-balance">
+        <h1 className="font-display text-[clamp(2.55rem,6.5vw,5.25rem)] font-medium leading-[1.0] tracking-[-0.025em] text-[#162230] text-balance">
           Welcome to Tatenda&apos;s World
         </h1>
 
-        <p className="mt-5 text-[15px] sm:text-base text-[#364F68] max-w-lg mx-auto leading-relaxed">
-          Four recorded chapters from Birth through age three—and forty-four open archival
-          plates suspended in space for the years ahead.
+        <p className="mt-5 text-[15px] sm:text-base text-[#364F68] max-w-xl mx-auto leading-relaxed">
+          Recorded chapters from Birth through Tatenda&apos;s milestones open archival messages
+          from family for the years ahead{' '}
+          <Heart
+            className="inline-block w-4 h-4 text-[#8B452F] fill-[#8B452F] align-[-2px] ml-0.5"
+            aria-label="heart"
+          />
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+        <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
           <button
             type="button"
             onClick={onExploreSphere}
-            className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-[#162230] text-[#FAF9F5] text-xs font-medium tracking-wide hover:bg-[#8B452F] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#E6F1F8]"
+            className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-[#162230] text-[#FAF9F5] text-xs font-medium tracking-wide hover:bg-[#8B452F] transition-all duration-300 ease-out active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#E6F1F8]"
           >
             <span>Explore Sphere</span>
             <ArrowDown className="w-3.5 h-3.5 animate-chapters-arrow" />
@@ -353,7 +362,7 @@ export default function FloatingHero({
           <button
             type="button"
             onClick={onReadChapters}
-            className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-[#FAF9F5]/85 border border-[#162230]/20 text-[#162230] text-xs font-medium tracking-wide hover:bg-[#FAF9F5] hover:border-[#162230]/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162230]"
+            className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-[#FAF9F5]/85 border border-[#162230]/20 text-[#162230] text-xs font-medium tracking-wide hover:bg-[#FAF9F5] hover:border-[#162230]/50 transition-all duration-300 ease-out active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162230]"
           >
             <span>Read Chapters</span>
           </button>
@@ -365,7 +374,7 @@ export default function FloatingHero({
         type="button"
         onClick={onExploreSphere}
         aria-label="Scroll down to interactive 3D Sphere"
-        className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-mono tracking-wider uppercase text-[#4B5A68] hover:text-[#1C1917] transition-colors cursor-pointer"
+        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-[11px] font-mono tracking-wider uppercase text-[#4B5A68] hover:text-[#1C1917] transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]"
       >
         <span>Scroll to Sphere</span>
         <ArrowDown className="w-3.5 h-3.5 animate-chapters-arrow" />

@@ -327,7 +327,7 @@ export default function GalleryGlobe({
           Interactive Sphere · 48 Plates
         </p>
         <h2 className="font-display text-3xl md:text-[38px] font-medium text-[#1C1917] leading-[1.06] tracking-tight text-balance">
-          Explore the Archive
+          Explore Tata&apos;s World!
         </h2>
         <p className="text-[13px] text-[#635C52] mt-2 leading-relaxed hidden sm:block">
           Drag slowly to drift or flick to spin fast; scroll to pass inside the sphere.
