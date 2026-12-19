@@ -15,6 +15,7 @@ interface GlobeProps {
   plates: MonographPlate[];
   rotationState: React.MutableRefObject<{ x: number; y: number }>;
   velocityState: React.MutableRefObject<{ x: number; y: number }>;
+  idleDirectionRef: React.MutableRefObject<number>;
   focusTargetRef: React.MutableRefObject<FocusTarget | null>;
   isDragging: React.MutableRefObject<boolean>;
   didDrag: React.MutableRefObject<boolean>;
@@ -31,12 +32,14 @@ function shortestAngleDelta(from: number, to: number): number {
   return diff;
 }
 
-const IDLE_SPIN_VELOCITY = 0.0016;
+export const IDLE_SPIN_VELOCITY = 0.0016; // Calm, unhurried baseline slow motion (rad / 60fps frame)
+const MAX_SPIN_VELOCITY = 0.11;
 
 export default function Globe({
   plates,
   rotationState,
   velocityState,
+  idleDirectionRef,
   focusTargetRef,
   isDragging,
   didDrag,
@@ -69,39 +72,61 @@ export default function Globe({
         rotationState.current.y = focusTargetRef.current.y;
         focusTargetRef.current = null;
         if (shouldRestoreIdle) {
-          // Return smoothly to the gentle opening ambient rotation
+          idleDirectionRef.current = 1;
           velocityState.current.y = IDLE_SPIN_VELOCITY;
           lastInteraction.current = Date.now() - 2500;
         }
       }
-    } else {
-      // Smooth frame-rate-independent inertia & momentum rotation
+    } else if (isDragging.current) {
+      // Direct responsive movement while grabbed; velocity is fueled in real time by pointer speed
+      velocityState.current.x = Math.max(-MAX_SPIN_VELOCITY, Math.min(MAX_SPIN_VELOCITY, velocityState.current.x));
+      velocityState.current.y = Math.max(-MAX_SPIN_VELOCITY, Math.min(MAX_SPIN_VELOCITY, velocityState.current.y));
+
       rotationState.current.x += velocityState.current.x * frameScale;
       rotationState.current.y += velocityState.current.y * frameScale;
 
-      // Clamp pitch (X rotation) to prevent gimbal lock or uncomfortable inversion
-      rotationState.current.x = Math.max(
-        -Math.PI / 2.5,
-        Math.min(Math.PI / 2.5, rotationState.current.x)
-      );
-
-      if (!isDragging.current) {
-        // Momentum decay (exponential equivalent of 0.92 per 60fps frame)
-        const friction = Math.pow(0.92, frameScale);
-        velocityState.current.x *= friction;
-        velocityState.current.y *= friction;
-
-        // Ambient gentle idle spin resumes 2 seconds after last user input
-        if (Date.now() - lastInteraction.current > 2000) {
-          velocityState.current.y += 0.00014 * frameScale;
-        }
-      } else {
-        // While dragging, decay sharply so rotation follows pointer deltas directly
-        const dragDecay = Math.pow(0.3, frameScale);
-        velocityState.current.x *= dragDecay;
-        velocityState.current.y *= dragDecay;
+      // Remember the viewer's intended spin direction for seamless handoff on release
+      if (Math.abs(velocityState.current.y) > 0.0008) {
+        idleDirectionRef.current = velocityState.current.y > 0 ? 1 : -1;
       }
+
+      // Apply light drag settling so holding still slows immediately while dragging slowly stays slow
+      const dragHoldDecay = Math.pow(0.76, frameScale);
+      velocityState.current.x *= dragHoldDecay;
+      velocityState.current.y *= dragHoldDecay;
+    } else {
+      // Free-flight inertia: fast flicks whip smoothly, slow drags drift gently,
+      // and excess momentum bleeds seamlessly into the undisturbed baseline slow motion
+      velocityState.current.x = Math.max(-MAX_SPIN_VELOCITY, Math.min(MAX_SPIN_VELOCITY, velocityState.current.x));
+      velocityState.current.y = Math.max(-MAX_SPIN_VELOCITY, Math.min(MAX_SPIN_VELOCITY, velocityState.current.y));
+
+      rotationState.current.x += velocityState.current.x * frameScale;
+      rotationState.current.y += velocityState.current.y * frameScale;
+
+      // Smoothly damp vertical pitch velocity to 0
+      velocityState.current.x *= Math.pow(0.92, frameScale);
+      if (Math.abs(velocityState.current.x) < 0.00001) {
+        velocityState.current.x = 0;
+      }
+
+      // Blend horizontal velocity smoothly toward gentle continuous slow motion in the viewer's spin direction
+      // Excess high speed settles naturally over ~1.4s without ever stopping dead or reversing abruptly
+      const targetIdleY = IDLE_SPIN_VELOCITY * idleDirectionRef.current;
+      const excessY = Math.abs(velocityState.current.y - targetIdleY);
+      const blendLambda = excessY > 0.01 ? 1.8 : 1.15;
+      velocityState.current.y = THREE.MathUtils.damp(
+        velocityState.current.y,
+        targetIdleY,
+        blendLambda,
+        dt
+      );
     }
+
+    // Clamp pitch (X rotation) to prevent gimbal lock or uncomfortable inversion
+    rotationState.current.x = Math.max(
+      -Math.PI / 2.5,
+      Math.min(Math.PI / 2.5, rotationState.current.x)
+    );
 
     groupRef.current.rotation.x = rotationState.current.x;
     groupRef.current.rotation.y = rotationState.current.y;

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { FEATURED_INDICES, GLOBE_RADIUS, getRotationForSlot } from '../data';
 import type { MonographPlate } from '../types';
-import Globe, { type FocusTarget } from './Globe';
+import Globe, { IDLE_SPIN_VELOCITY, type FocusTarget } from './Globe';
 
 const isMobileViewport = () => typeof window !== 'undefined' && window.innerWidth < 768;
 const getDefaultCameraZ = () => (isMobileViewport() ? 27.2 : 19.6);
@@ -96,12 +96,15 @@ export default function GalleryGlobe({
   // Interaction State Refs
   const targetZ = useRef(getDefaultCameraZ());
   const rotationState = useRef({ x: initialFocus.current.x, y: initialFocus.current.y });
-  const velocityState = useRef({ x: 0, y: 0.0016 });
+  const velocityState = useRef({ x: 0, y: IDLE_SPIN_VELOCITY });
+  const idleDirectionRef = useRef(1);
   const focusTargetRef = useRef<FocusTarget | null>(null);
   const isDragging = useRef(false);
   const didDrag = useRef(false);
   const dragDistance = useRef(0);
   const lastMouse = useRef({ x: 0, y: 0 });
+  const lastMoveTimeRef = useRef(0);
+  const flickVelocityRef = useRef({ x: 0, y: 0 });
   const lastPinchDist = useRef<number | null>(null);
   const lastInteractionTime = useRef(Date.now() - 2500);
   const pointerPos = useRef({ x: 0, y: 0 });
@@ -135,6 +138,7 @@ export default function GalleryGlobe({
     targetZ.current = getDefaultCameraZ();
     const homeRot = getRotationForSlot(FEATURED_INDICES.birth);
     focusTargetRef.current = { x: homeRot.x, y: homeRot.y, restoreIdle: true };
+    idleDirectionRef.current = 1;
     setActiveJump('birth');
     setDockExpanded(true);
     setHoveredPlate(null);
@@ -144,7 +148,8 @@ export default function GalleryGlobe({
   const jumpToSlot = useCallback((key: keyof typeof FEATURED_INDICES) => {
     lastInteractionTime.current = Date.now();
     const slotIdx = FEATURED_INDICES[key];
-    focusTargetRef.current = getRotationForSlot(slotIdx);
+    const targetRot = getRotationForSlot(slotIdx);
+    focusTargetRef.current = { x: targetRot.x, y: targetRot.y, restoreIdle: true };
     setActiveJump(key);
   }, []);
 
@@ -158,7 +163,8 @@ export default function GalleryGlobe({
   useEffect(() => {
     if (!focusRequest) return;
     lastInteractionTime.current = Date.now();
-    focusTargetRef.current = getRotationForSlot(focusRequest.index);
+    const targetRot = getRotationForSlot(focusRequest.index);
+    focusTargetRef.current = { x: targetRot.x, y: targetRot.y, restoreIdle: true };
     const matchedFeatured = (
       Object.entries(FEATURED_INDICES) as Array<[keyof typeof FEATURED_INDICES, number]>
     ).find(([, idx]) => idx === focusRequest.index);
@@ -241,6 +247,8 @@ export default function GalleryGlobe({
     didDrag.current = false;
     dragDistance.current = 0;
     focusTargetRef.current = null;
+    flickVelocityRef.current = { x: 0, y: 0 };
+    lastMoveTimeRef.current = performance.now();
     setActiveJump(null);
     setHoveredPlate(null);
     setIsMouseDown(true);
@@ -256,6 +264,10 @@ export default function GalleryGlobe({
 
     if (!isDragging.current) return;
 
+    const now = performance.now();
+    const dtMs = Math.max(8, Math.min(64, now - lastMoveTimeRef.current));
+    lastMoveTimeRef.current = now;
+
     const deltaX = e.clientX - lastMouse.current.x;
     const deltaY = e.clientY - lastMouse.current.y;
     lastMouse.current = { x: e.clientX, y: e.clientY };
@@ -265,15 +277,36 @@ export default function GalleryGlobe({
       didDrag.current = true;
     }
 
-    velocityState.current.y += deltaX * 0.005;
-    velocityState.current.x += deltaY * 0.005;
+    // Scale sphere rotation speed directly from pointer speed (normalized to 16.67ms frame):
+    // slow gentle drag moves slowly; fast flick builds swift, crisp momentum.
+    const stepY = (deltaX * 0.0046) * (16.67 / dtMs);
+    const stepX = (deltaY * 0.0042) * (16.67 / dtMs);
+
+    // Smoothly track recent flick velocity for natural release inertia
+    flickVelocityRef.current.y = flickVelocityRef.current.y * 0.45 + stepY * 0.55;
+    flickVelocityRef.current.x = flickVelocityRef.current.x * 0.45 + stepX * 0.55;
+
+    velocityState.current.y = deltaX * 0.0048;
+    velocityState.current.x = deltaY * 0.0044;
     lastInteractionTime.current = Date.now();
   };
 
   const handlePointerUp = () => {
+    if (!isDragging.current) return;
     isDragging.current = false;
     setIsMouseDown(false);
     lastInteractionTime.current = Date.now();
+
+    // Transfer pointer speed smoothly on release:
+    // if viewer stopped moving before letting go (>100ms pause), glide softly down to idle slow motion
+    const timeSinceMove = performance.now() - lastMoveTimeRef.current;
+    if (didDrag.current && timeSinceMove < 110) {
+      velocityState.current.y = Math.max(-0.11, Math.min(0.11, flickVelocityRef.current.y * 0.92));
+      velocityState.current.x = Math.max(-0.08, Math.min(0.08, flickVelocityRef.current.x * 0.8));
+      if (Math.abs(velocityState.current.y) > 0.001) {
+        idleDirectionRef.current = velocityState.current.y > 0 ? 1 : -1;
+      }
+    }
   };
 
   return (
@@ -297,7 +330,7 @@ export default function GalleryGlobe({
           Welcome to Tatenda&apos;s World
         </h1>
         <p className="text-[13px] text-[#635C52] mt-2 leading-relaxed hidden sm:block">
-          Drag to orbit, scroll to pass inside the sphere, or select any open plate to add a memory.
+          Drag slowly to drift or flick to spin fast; scroll to pass inside the sphere.
         </p>
       </div>
 
@@ -328,6 +361,7 @@ export default function GalleryGlobe({
             plates={plates}
             rotationState={rotationState}
             velocityState={velocityState}
+            idleDirectionRef={idleDirectionRef}
             focusTargetRef={focusTargetRef}
             isDragging={isDragging}
             didDrag={didDrag}
