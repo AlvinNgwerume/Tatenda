@@ -1,0 +1,121 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #FAF9F5;
+  --color-linen: #F2EEE6;
+  --color-parchment: #DDD6C9;
+  --color-ink: #1C1917;
+  --color-stone-ink: #635C52;
+  --color-caption: #787066;
+  --color-terracotta: #8B452F;
+  --color-terracotta-dark: #6F3523;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body, #root {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    overflow-x: clip;
+  }
+}
+
+/* Editorial drop cap for monograph essays */
+.monograph-dropcap::first-letter {
+  font-family: var(--font-display);
+  font-size: 3.6rem;
+  font-weight: 500;
+  float: left;
+  line-height: 0.78;
+  padding-right: 0.5rem;
+  padding-top: 0.25rem;
+  color: var(--color-ink);
+}
+
+/* Smooth tactile spring bounce for the Tatenda Ngwerume home button */
+@keyframes brand-bounce {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  20% {
+    transform: scale(0.91) translateY(2px);
+  }
+  48% {
+    transform: scale(1.08) translateY(-3px);
+  }
+  70% {
+    transform: scale(0.97) translateY(1px);
+  }
+  86% {
+    transform: scale(1.02) translateY(-1px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-brand-bounce {
+  animation: brand-bounce 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+
+/* Gentle continuous vertical bounce guiding viewers down to Chapters */
+@keyframes chapters-arrow-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(3.5px);
+  }
+  65% {
+    transform: translateY(1.5px);
+  }
+}
+
+.animate-chapters-arrow {
+  animation: chapters-arrow-bounce 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-brand-bounce,
+  .animate-chapters-arrow {
+    animation: none !important;
+  }
+}
+
+/* Quiet scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-paper);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-parchment);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-caption);
+}
