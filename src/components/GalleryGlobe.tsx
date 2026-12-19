@@ -321,14 +321,14 @@ export default function GalleryGlobe({
       onPointerLeave={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {/* Subtle top-left editorial title caption anchored quietly over the gallery */}
+      {/* Subtle top-left editorial label anchored quietly over the 3D gallery */}
       <div className="pointer-events-none absolute top-6 left-6 md:left-10 z-20 max-w-sm">
         <p className="font-mono text-[11px] tracking-widest uppercase text-[#635C52] mb-1.5">
-          Vol 1
+          Interactive Sphere · 48 Plates
         </p>
-        <h1 className="font-display text-3xl md:text-[42px] font-medium text-[#1C1917] leading-[1.05] tracking-tight text-balance">
-          Welcome to Tatenda&apos;s World
-        </h1>
+        <h2 className="font-display text-3xl md:text-[38px] font-medium text-[#1C1917] leading-[1.06] tracking-tight text-balance">
+          Explore the Archive
+        </h2>
         <p className="text-[13px] text-[#635C52] mt-2 leading-relaxed hidden sm:block">
           Drag slowly to drift or flick to spin fast; scroll to pass inside the sphere.
         </p>

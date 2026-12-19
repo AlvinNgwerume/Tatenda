@@ -8,6 +8,7 @@ import {
   clearAllPlateOverrides,
 } from './utils/storage';
 import type { MonographPlate } from './types';
+import FloatingHero from './components/FloatingHero';
 import GalleryGlobe from './components/GalleryGlobe';
 import ChaptersSection from './components/ChaptersSection';
 import TimelineSection from './components/TimelineSection';
@@ -15,7 +16,7 @@ import ToddlerLoadingScreen from './components/ToddlerLoadingScreen';
 
 const PlateModal = lazy(() => import('./components/PlateModal'));
 
-type ActiveSection = 'archive' | 'chapters' | 'timeline';
+type ActiveSection = 'hero' | 'archive' | 'chapters' | 'timeline';
 
 export default function App() {
   const defaultPlates = useMemo(() => buildDefaultPlates(), []);
@@ -28,7 +29,7 @@ export default function App() {
   const [homeResetNonce, setHomeResetNonce] = useState(0);
   const [brandBounceCount, setBrandBounceCount] = useState(0);
   const [isBouncing, setIsBouncing] = useState(false);
-  const [activeSection, setActiveSection] = useState<ActiveSection>('archive');
+  const [activeSection, setActiveSection] = useState<ActiveSection>('hero');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
@@ -38,16 +39,19 @@ export default function App() {
       const y = window.scrollY;
       setIsScrolled(y > 16);
 
+      const archiveEl = document.getElementById('archive');
       const chaptersEl = document.getElementById('chapters');
       const timelineEl = document.getElementById('timeline');
-      const probeY = y + 180;
+      const probeY = y + 200;
 
       if (timelineEl && probeY >= timelineEl.offsetTop) {
         setActiveSection('timeline');
       } else if (chaptersEl && probeY >= chaptersEl.offsetTop) {
         setActiveSection('chapters');
-      } else {
+      } else if (archiveEl && probeY >= archiveEl.offsetTop) {
         setActiveSection('archive');
+      } else {
+        setActiveSection('hero');
       }
     };
     onScroll();
@@ -79,7 +83,7 @@ export default function App() {
 
   const scrollToSection = useCallback((sectionId: ActiveSection) => {
     setActiveSection(sectionId);
-    if (sectionId === 'archive') {
+    if (sectionId === 'hero') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -91,7 +95,7 @@ export default function App() {
 
   const handleHomeClick = useCallback(() => {
     setSelectedPlate(null);
-    setActiveSection('archive');
+    setActiveSection('hero');
     // Restart smooth CSS bounce animation cleanly even on rapid consecutive clicks
     setIsBouncing(false);
     setBrandBounceCount((prev) => prev + 1);
@@ -254,10 +258,18 @@ export default function App() {
       </header>
 
       <main className="flex-1 w-full pt-16">
-        {/* Section 1: Full-Viewport 3D Spherical Documentary Archive */}
+        {/* Section 1: Ambient Floating Parallax Hero */}
+        <FloatingHero
+          plates={plates}
+          onSelectPlate={(plate) => setSelectedPlate({ plate })}
+          onExploreSphere={() => scrollToSection('archive')}
+          onReadChapters={() => scrollToSection('chapters')}
+        />
+
+        {/* Section 2: Full-Viewport 3D Spherical Documentary Archive */}
         <section
           id="archive"
-          className="relative scroll-mt-16 w-full h-[calc(100svh-4rem)] min-h-[560px] max-h-[960px] overflow-hidden bg-[#FAF9F5]"
+          className="relative scroll-mt-14 w-full h-[calc(100svh-3.5rem)] min-h-[580px] max-h-[960px] overflow-hidden bg-[#FAF9F5]"
         >
           <motion.div
             animate={{

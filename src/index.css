@@ -91,157 +91,78 @@
   animation: chapters-arrow-bounce 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-/* Running toddler loading screen animations (compositor-only transforms/opacity) */
-@keyframes toddler-bob {
+/* Ambient Floating Parallax Hero animations (compositor-only transforms) */
+@keyframes hero-float-a {
   0%, 100% {
-    transform: translateY(0px) rotate(1deg);
-  }
-  25% {
-    transform: translateY(-9px) rotate(3deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: translateY(0px) rotate(1deg);
-  }
-  75% {
-    transform: translateY(-9px) rotate(3deg);
+    transform: translateY(-12px);
   }
 }
 
-@keyframes toddler-hop {
-  0% {
-    transform: translateY(0px) scale(1);
-  }
-  45% {
-    transform: translateY(-16px) scale(1.04);
-  }
-  100% {
-    transform: translateY(0px) scale(1);
-  }
-}
-
-@keyframes toddler-leg-front {
+@keyframes hero-float-b {
   0%, 100% {
-    transform: rotate(-30deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: rotate(34deg);
+    transform: translateY(-15px);
   }
 }
 
-@keyframes toddler-leg-back {
+@keyframes hero-float-c {
   0%, 100% {
-    transform: rotate(32deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: rotate(-30deg);
+    transform: translateY(-10px);
   }
 }
 
-@keyframes toddler-arm-front {
+@keyframes hero-float-d {
   0%, 100% {
-    transform: rotate(32deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: rotate(-32deg);
+    transform: translateY(-14px);
   }
 }
 
-@keyframes toddler-arm-back {
+@keyframes hero-cloud-drift {
   0%, 100% {
-    transform: rotate(-34deg);
+    transform: translateX(0px);
   }
   50% {
-    transform: rotate(28deg);
+    transform: translateX(26px);
   }
 }
 
-@keyframes toddler-shadow {
-  0%, 50%, 100% {
-    transform: translateX(-50%) scaleX(1) scaleY(1);
-    opacity: 0.22;
-  }
-  25%, 75% {
-    transform: translateX(-50%) scaleX(0.76) scaleY(0.8);
-    opacity: 0.12;
-  }
+.animate-hero-float-a {
+  animation: hero-float-a 6.4s ease-in-out infinite;
 }
 
-@keyframes dust-puff {
-  0% {
-    transform: translate(12px, 0) scale(0.45);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate(-18px, -10px) scale(1.3);
-    opacity: 0;
-  }
+.animate-hero-float-b {
+  animation: hero-float-b 7.2s ease-in-out -1.8s infinite;
 }
 
-@keyframes cloud-drift {
-  0% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-28px);
-  }
-  100% {
-    transform: translateX(0);
-  }
+.animate-hero-float-c {
+  animation: hero-float-c 6.8s ease-in-out -3.1s infinite;
 }
 
-.animate-toddler-bob {
-  animation: toddler-bob 0.56s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+.animate-hero-float-d {
+  animation: hero-float-d 7.8s ease-in-out -0.9s infinite;
 }
 
-.animate-toddler-hop {
-  animation: toddler-hop 0.36s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+.animate-hero-cloud-slow {
+  animation: hero-cloud-drift 19s ease-in-out infinite;
 }
 
-.animate-leg-front {
-  animation: toddler-leg-front 0.56s ease-in-out infinite;
+.animate-hero-cloud-medium {
+  animation: hero-cloud-drift 14s ease-in-out -4s infinite;
 }
 
-.animate-leg-back {
-  animation: toddler-leg-back 0.56s ease-in-out infinite;
-}
-
-.animate-arm-front {
-  animation: toddler-arm-front 0.56s ease-in-out infinite;
-}
-
-.animate-arm-back {
-  animation: toddler-arm-back 0.56s ease-in-out infinite;
-}
-
-.animate-toddler-shadow {
-  animation: toddler-shadow 0.56s ease-in-out infinite;
-}
-
-.animate-puff-1 {
-  animation: dust-puff 0.65s ease-out infinite;
-}
-
-.animate-puff-2 {
-  animation: dust-puff 0.65s ease-out 0.18s infinite;
-}
-
-.animate-puff-3 {
-  animation: dust-puff 0.65s ease-out 0.34s infinite;
-}
-
-.animate-cloud-slow {
-  animation: cloud-drift 16s ease-in-out infinite;
-}
-
-.animate-cloud-medium {
-  animation: cloud-drift 12s ease-in-out infinite;
-}
-
-.animate-cloud-fast {
-  animation: cloud-drift 9s ease-in-out infinite;
+.animate-hero-cloud-fast {
+  animation: hero-cloud-drift 11s ease-in-out -2s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -250,19 +171,13 @@
   }
   .animate-brand-bounce,
   .animate-chapters-arrow,
-  .animate-toddler-bob,
-  .animate-toddler-hop,
-  .animate-leg-front,
-  .animate-leg-back,
-  .animate-arm-front,
-  .animate-arm-back,
-  .animate-toddler-shadow,
-  .animate-puff-1,
-  .animate-puff-2,
-  .animate-puff-3,
-  .animate-cloud-slow,
-  .animate-cloud-medium,
-  .animate-cloud-fast {
+  .animate-hero-float-a,
+  .animate-hero-float-b,
+  .animate-hero-float-c,
+  .animate-hero-float-d,
+  .animate-hero-cloud-slow,
+  .animate-hero-cloud-medium,
+  .animate-hero-cloud-fast {
     animation: none !important;
   }
 }
