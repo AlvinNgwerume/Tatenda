@@ -11,6 +11,7 @@ import type { MonographPlate } from './types';
 import GalleryGlobe from './components/GalleryGlobe';
 import ChaptersSection from './components/ChaptersSection';
 import TimelineSection from './components/TimelineSection';
+import ToddlerLoadingScreen from './components/ToddlerLoadingScreen';
 
 const PlateModal = lazy(() => import('./components/PlateModal'));
 
@@ -29,6 +30,7 @@ export default function App() {
   const [isBouncing, setIsBouncing] = useState(false);
   const [activeSection, setActiveSection] = useState<ActiveSection>('archive');
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   // Track scroll position for sticky header elevation & deterministic active nav link
   useEffect(() => {
@@ -53,15 +55,15 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Lock background page scroll while modal viewer/editor is open
+  // Lock background page scroll while loading screen or modal viewer/editor is open
   useEffect(() => {
-    if (!selectedPlate) return;
+    if (!selectedPlate && !isInitialLoading) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [selectedPlate]);
+  }, [selectedPlate, isInitialLoading]);
 
   // Hydrate persisted family photographs & notes from local IndexedDB
   useEffect(() => {
@@ -176,6 +178,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full bg-[#FAF9F5] text-[#1C1917] flex flex-col">
+      {/* Light blue animated running toddler loading screen */}
+      <AnimatePresence>
+        {isInitialLoading && (
+          <ToddlerLoadingScreen
+            key="toddler-loading-screen"
+            onComplete={() => setIsInitialLoading(false)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Strict 3-Zone Sticky Header Bar */}
       <header
         className={`fixed top-0 inset-x-0 z-40 w-full transition-all duration-300 ease-out border-b px-5 md:px-10 ${
