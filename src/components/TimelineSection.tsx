@@ -172,8 +172,10 @@ export default function TimelineSection({
                       >
                         {plate.image ? (
                           <img
-                            src={plate.image}
+                            src={plate.thumbnail || plate.image}
                             alt={`${plate.label} — ${plate.title}`}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover object-[center_30%] transition-transform duration-500 group-hover:scale-[1.04]"
                           />

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { buildDefaultPlates, mergePlatesWithOverrides } from './data';
 import {
@@ -11,7 +11,8 @@ import type { MonographPlate } from './types';
 import GalleryGlobe from './components/GalleryGlobe';
 import ChaptersSection from './components/ChaptersSection';
 import TimelineSection from './components/TimelineSection';
-import PlateModal from './components/PlateModal';
+
+const PlateModal = lazy(() => import('./components/PlateModal'));
 
 type ActiveSection = 'archive' | 'chapters' | 'timeline';
 
@@ -142,6 +143,7 @@ export default function App() {
             ? {
                 ...p,
                 ...updates,
+                thumbnail: updates.image || undefined,
                 isCustom: true,
               }
             : p
@@ -324,14 +326,16 @@ export default function App() {
       {/* Plate Detail Viewer & Future Photo Upload Modal */}
       <AnimatePresence>
         {selectedPlate && (
-          <PlateModal
-            key={`plate-${selectedPlate.plate.index}`}
-            plate={selectedPlate.plate}
-            initialMode={selectedPlate.mode}
-            onClose={() => setSelectedPlate(null)}
-            onSave={handleSavePlate}
-            onRevertDefault={handleRevertPlate}
-          />
+          <Suspense fallback={null}>
+            <PlateModal
+              key={`plate-${selectedPlate.plate.index}`}
+              plate={selectedPlate.plate}
+              initialMode={selectedPlate.mode}
+              onClose={() => setSelectedPlate(null)}
+              onSave={handleSavePlate}
+              onRevertDefault={handleRevertPlate}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
     </div>

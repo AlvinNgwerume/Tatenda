@@ -17,8 +17,10 @@ export interface MonographPlate {
   date: string;
   /** Location or setting note */
   location: string;
-  /** Image URL (bundled asset URL or user-uploaded compressed data URL), null when blank */
+  /** Image URL (full-size web portrait or uploaded data URL), null when blank */
   image: string | null;
+  /** Lightweight thumbnail URL for 3D sphere cards and timeline previews */
+  thumbnail?: string;
   /** Essay / documentary note */
   note: string;
   /** Optional brief detail (e.g., 'Weight / First word / Season') */

@@ -1,4 +1,5 @@
-const TATENDA_PHOTO_URL = '/assets/aistudio/UC1_0067_0563e4c6.JPG';
+const TATENDA_PORTRAIT_URL = '/assets/tatenda-portrait.jpg';
+const TATENDA_THUMB_URL = '/assets/tatenda-card.jpg';
 import { generateFibonacciSphere } from './utils/math';
 import type { ChapterEntry, MonographPlate } from './types';
 import type { StoredPlateOverride } from './utils/storage';
@@ -114,7 +115,8 @@ export function buildDefaultPlates(): MonographPlate[] {
         ageYear: 0,
         date: 'Year 0 · Day 1',
         location: 'Home Bedroom, Unbleached Linen',
-        image: TATENDA_PHOTO_URL,
+        image: TATENDA_PORTRAIT_URL,
+        thumbnail: TATENDA_THUMB_URL,
         note: 'Five curled fingers resting across an open palm before the world asked for a name. The room held only quiet breathing, soft morning light filtering across rumpled linen, and the weight of a beginning too large for language.',
         detail: 'Opening plate — Edit date, place, or memory anytime.',
         isHighlighted: true,
@@ -135,7 +137,8 @@ export function buildDefaultPlates(): MonographPlate[] {
         ageYear: 1,
         date: 'Age 1 · First Autumn',
         location: 'North Window Bench',
-        image: TATENDA_PHOTO_URL,
+        image: TATENDA_PORTRAIT_URL,
+        thumbnail: TATENDA_THUMB_URL,
         note: 'By the end of the first year, the sill became a compass. He pulled himself upright without looking back, palm pressed flat against cool glass, studying the slow movement of wind through the garden beyond.',
         detail: 'First unassisted steps and endless curiosity for morning shadows.',
         isHighlighted: true,
@@ -156,7 +159,8 @@ export function buildDefaultPlates(): MonographPlate[] {
         ageYear: 2,
         date: 'Age 2 · Late Afternoon',
         location: 'Limestone Garden Walk',
-        image: TATENDA_PHOTO_URL,
+        image: TATENDA_PORTRAIT_URL,
+        thumbnail: TATENDA_THUMB_URL,
         note: 'A wooden boat carried like a serious errand down uneven stones. Year two brought full sentences, barefoot confidence, and an insistence on walking ahead to inspect every fern and puddle along the way.',
         detail: 'Favorite object: small cedar sailboat with cotton rigging.',
         isHighlighted: true,
@@ -177,7 +181,8 @@ export function buildDefaultPlates(): MonographPlate[] {
         ageYear: 3,
         date: 'Age 3 · Present Day',
         location: 'East Room, Bentwood Chair',
-        image: TATENDA_PHOTO_URL,
+        image: TATENDA_PORTRAIT_URL,
+        thumbnail: TATENDA_THUMB_URL,
         note: 'At three, stillness arrives in sudden, deliberate pauses. Seated by the tall curtain as late afternoon cross-lights the plaster wall, he watches the street quietly—already rehearsing the next question about how everything works.',
         detail: 'Current chapter — Forty-four plates remain open for the years ahead.',
         isHighlighted: true,
@@ -246,6 +251,7 @@ export function mergePlatesWithOverrides(
       date: ov.date ?? plate.date,
       location: ov.location ?? plate.location,
       image: ov.image !== undefined ? ov.image : plate.image,
+      thumbnail: ov.image !== undefined ? (ov.image || undefined) : plate.thumbnail,
       note: ov.note ?? plate.note,
       detail: ov.detail ?? plate.detail,
       medium: ov.medium ?? plate.medium,

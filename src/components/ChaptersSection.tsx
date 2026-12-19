@@ -89,6 +89,8 @@ export default function ChaptersSection({
                       <img
                         src={plate.image}
                         alt={`${plate.label} — ${plate.title}`}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover object-[center_30%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                       />
@@ -233,6 +235,8 @@ export default function ChaptersSection({
                       <img
                         src={matchedPlate.image}
                         alt={matchedPlate.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover object-[center_30%] group-hover:scale-[1.03] transition-transform duration-500"
                       />
