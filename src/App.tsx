@@ -289,12 +289,8 @@ export default function App() {
           </motion.div>
         </section>
 
-        {/* Section 2: Chapters */}
-        <ChaptersSection
-          plates={plates}
-          onSelectPlate={(plate) => setSelectedPlate({ plate })}
-          onFocusOnSphere={handleFocusOnSphere}
-        />
+        {/* Section 3: Chapters — Motion Picture Family Video Messages */}
+        <ChaptersSection />
 
         {/* Section 3: Timeline */}
         <TimelineSection

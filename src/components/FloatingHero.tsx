@@ -26,7 +26,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     key: 'birth',
     label: 'Birth',
     caption: 'PL. 00 · Arrival',
-    className: 'top-[13%] sm:top-[13%] left-[4%] md:left-[7%] w-24 sm:w-36 lg:w-44',
+    className: 'top-[13%] sm:top-[13%] left-[3%] md:left-[6%] w-32 sm:w-44 lg:w-52',
     floatClass: 'animate-hero-float-a',
     pointerFactor: -26,
     scrollFactor: -0.18,
@@ -307,12 +307,18 @@ export default function FloatingHero({
                 aria-label={`Open ${item.label} plate: ${plate.title}`}
                 className={`group w-full text-left bg-[#FAF9F5] p-1.5 sm:p-2 border border-[#DDD6C9] shadow-[0_18px_40px_rgba(22,34,48,0.12)] hover:shadow-[0_24px_48px_rgba(22,34,48,0.2)] transition-shadow duration-300 cursor-pointer ${item.floatClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]`}
               >
-                <div className="aspect-[3/4] w-full overflow-hidden bg-[#F2EEE6]">
+                <div
+                  className={`${
+                    item.key === 'birth' ? 'aspect-[4/3]' : 'aspect-[3/4]'
+                  } w-full overflow-hidden bg-[#F2EEE6]`}
+                >
                   <img
                     src={imgSrc}
                     alt={`${item.label} portrait — Tatenda Ngwerume`}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-[center_30%] group-hover:scale-105 transition-transform duration-500 ease-out"
+                    className={`w-full h-full object-cover ${
+                      item.key === 'birth' ? 'object-center' : 'object-[center_30%]'
+                    } group-hover:scale-105 transition-transform duration-500 ease-out`}
                   />
                 </div>
                 <div className="pt-1.5 pb-0.5 px-0.5 flex items-center justify-between gap-1">
@@ -341,8 +347,8 @@ export default function FloatingHero({
         </h1>
 
         <p className="mt-5 text-[15px] sm:text-base text-[#364F68] max-w-xl mx-auto leading-relaxed">
-          Recorded chapters from Birth through Tatenda&apos;s milestones open archival messages
-          from family for the years ahead{' '}
+          Recorded chapters from birth through Tatenda&rsquo;s milestones, accompanied by
+          archival letters from family for the years ahead.{' '}
           <Heart
             className="inline-block w-4 h-4 text-[#8B452F] fill-[#8B452F] align-[-2px] ml-0.5"
             aria-label="heart"
@@ -374,10 +380,10 @@ export default function FloatingHero({
         type="button"
         onClick={onExploreSphere}
         aria-label="Scroll down to interactive 3D Sphere"
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-[11px] font-mono tracking-wider uppercase text-[#4B5A68] hover:text-[#1C1917] transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]"
+        className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center gap-2 max-w-[92vw] min-h-[44px] px-4 py-2 text-[11px] font-mono tracking-wide text-[#4B5A68] hover:text-[#1C1917] text-center whitespace-normal sm:whitespace-nowrap leading-snug transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]"
       >
-        <span>Scroll to Sphere</span>
-        <ArrowDown className="w-3.5 h-3.5 animate-chapters-arrow" />
+        <span>I&apos;m not crying, I&apos;m just passionately expressing my snack needs!</span>
+        <ArrowDown className="w-3.5 h-3.5 shrink-0 animate-chapters-arrow" />
       </button>
     </section>
   );

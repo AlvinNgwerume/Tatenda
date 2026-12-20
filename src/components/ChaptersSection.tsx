@@ -1,18 +1,172 @@
-import { ArrowUpRight, Plus } from 'lucide-react';
-import { FUTURE_CHAPTER_SIGNATURES, MONOGRAPH_CHAPTERS } from '../data';
-import type { MonographPlate } from '../types';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Film, Play, Plus } from 'lucide-react';
+import {
+  DEFAULT_FAMILY_VIDEO_SLOTS,
+  deleteFamilyVideo,
+  loadFamilyVideos,
+  mergeFamilyVideosWithDefaults,
+  parseSafeVideoEmbed,
+  saveFamilyVideo,
+  type FamilyVideoEntry,
+} from '../utils/videoStorage';
 
-interface ChaptersSectionProps {
-  plates: MonographPlate[];
-  onSelectPlate: (plate: MonographPlate) => void;
-  onFocusOnSphere: (plateIndex: number) => void;
+const FamilyVideoModal = lazy(() => import('./FamilyVideoModal'));
+
+type ReelFilter = 'all' | 'added' | 'reserved';
+
+function VideoReelFrame({
+  entry,
+  onOpen,
+}: {
+  entry: FamilyVideoEntry;
+  onOpen: () => void;
+}) {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!entry.videoBlob) {
+      setBlobUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(entry.videoBlob);
+    setBlobUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [entry.videoBlob]);
+
+  const parsedEmbed = useMemo(() => parseSafeVideoEmbed(entry.videoUrl), [entry.videoUrl]);
+
+  if (blobUrl) {
+    return (
+      <div className="relative aspect-video w-full bg-[#1C1917] overflow-hidden">
+        <video
+          src={blobUrl}
+          controls
+          playsInline
+          preload="metadata"
+          className="w-full h-full object-contain"
+        />
+      </div>
+    );
+  }
+
+  if (parsedEmbed) {
+    return (
+      <div className="relative aspect-video w-full bg-[#1C1917] overflow-hidden">
+        {parsedEmbed.kind === 'iframe' ? (
+          <iframe
+            src={parsedEmbed.src}
+            title={`${entry.memberName} — ${entry.title}`}
+            loading="lazy"
+            className="w-full h-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <video
+            src={parsedEmbed.src}
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full h-full object-contain"
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group relative aspect-video w-full bg-[#F2EEE6] border border-dashed border-[#DDD6C9] hover:border-[#8B452F] hover:bg-[#ECE7DC] transition-colors flex flex-col items-center justify-center p-6 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]"
+      aria-label={`Add video message for ${entry.memberName}`}
+    >
+      <div className="w-12 h-12 rounded-full border border-[#1C1917]/20 group-hover:border-[#8B452F] group-hover:bg-[#8B452F] flex items-center justify-center transition-colors mb-3">
+        <Play className="w-4 h-4 text-[#1C1917] group-hover:text-[#FAF9F5] ml-0.5 transition-colors" />
+      </div>
+      <span className="font-mono text-[11px] tracking-widest uppercase text-[#635C52] group-hover:text-[#1C1917] transition-colors">
+        Add Video &amp; Message
+      </span>
+      <span className="mt-1 text-xs text-[#787066]">
+        Upload MP4 / MOV or paste a link
+      </span>
+    </button>
+  );
 }
 
-export default function ChaptersSection({
-  plates,
-  onSelectPlate,
-  onFocusOnSphere,
-}: ChaptersSectionProps) {
+export default function ChaptersSection() {
+  const [reels, setReels] = useState<FamilyVideoEntry[]>(DEFAULT_FAMILY_VIDEO_SLOTS);
+  const [filter, setFilter] = useState<ReelFilter>('all');
+  const [editing, setEditing] = useState<{ entry: FamilyVideoEntry; isNew?: boolean } | null>(null);
+
+  // Hydrate saved family videos from dedicated IndexedDB store
+  useEffect(() => {
+    let active = true;
+    loadFamilyVideos().then((saved) => {
+      if (!active || saved.length === 0) return;
+      setReels(mergeFamilyVideosWithDefaults(saved));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const hasVideo = (entry: FamilyVideoEntry) =>
+    Boolean(entry.videoBlob || (entry.videoUrl && entry.videoUrl.trim().length > 0));
+
+  const addedCount = useMemo(() => reels.filter(hasVideo).length, [reels]);
+  const reservedCount = reels.length - addedCount;
+
+  const filteredReels = useMemo(() => {
+    if (filter === 'added') return reels.filter(hasVideo);
+    if (filter === 'reserved') return reels.filter((r) => !hasVideo(r));
+    return reels;
+  }, [reels, filter]);
+
+  const handleOpenAddNew = () => {
+    const nextNum = String(reels.length + 1).padStart(2, '0');
+    setEditing({
+      isNew: true,
+      entry: {
+        id: `video-custom-${Date.now()}`,
+        reelNumber: nextNum,
+        memberName: '',
+        relationship: '',
+        title: '',
+        date: '',
+        message: '',
+        isDefaultSlot: false,
+        updatedAt: Date.now(),
+      },
+    });
+  };
+
+  const handleSaveReel = async (updated: FamilyVideoEntry) => {
+    await saveFamilyVideo(updated);
+    setReels((prev) => {
+      const exists = prev.some((item) => item.id === updated.id);
+      if (exists) {
+        return prev.map((item) => (item.id === updated.id ? updated : item));
+      }
+      return [...prev, updated];
+    });
+  };
+
+  const handleDeleteReel = async (id: string, isDefaultSlot?: boolean) => {
+    await deleteFamilyVideo(id);
+    setReels((prev) => {
+      if (isDefaultSlot) {
+        const defaultSlot = DEFAULT_FAMILY_VIDEO_SLOTS.find((s) => s.id === id);
+        if (!defaultSlot) return prev;
+        return prev.map((item) => (item.id === id ? defaultSlot : item));
+      }
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
   return (
     <section
       id="chapters"
@@ -20,251 +174,140 @@ export default function ChaptersSection({
     >
       <div className="max-w-[1200px] mx-auto">
         {/* Section Heading */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-12 border-b border-[#DDD6C9]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[#DDD6C9]">
           <div className="max-w-2xl">
             <p className="font-mono text-xs tracking-widest uppercase text-[#635C52] mb-3">
-              Part I · Monograph Essays
+              Motion Picture
             </p>
             <h2 className="font-display text-4xl md:text-6xl font-medium text-[#1C1917] tracking-tight leading-[1.05] text-balance">
               Chapters
             </h2>
           </div>
-          <p className="text-[15px] text-[#635C52] max-w-md leading-relaxed">
-            Four foundational chapters spanning birth to age three, paired with reserved signatures for the seasons still unwritten.
-          </p>
-        </div>
 
-        {/* Quick Editorial Chapter Jump Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-[#DDD6C9]">
-          {MONOGRAPH_CHAPTERS.map((chapter, idx) => (
-            <a
-              key={chapter.id}
-              href={`#${chapter.id}`}
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById(chapter.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              className={`group py-5 px-4 transition-colors hover:bg-[#F2EEE6] ${
-                idx < 3 ? 'sm:border-r sm:border-[#DDD6C9]' : ''
-              } ${idx % 2 === 0 ? 'border-r border-[#DDD6C9] sm:border-r' : ''} ${
-                idx < 2 ? 'border-b border-[#DDD6C9] sm:border-b-0' : ''
-              }`}
-            >
-              <div className="font-mono text-[11px] text-[#787066] tabular-nums mb-1">
-                {chapter.number} · {chapter.label}
-              </div>
-              <div className="font-display text-xl text-[#1C1917] group-hover:text-[#8B452F] transition-colors truncate">
-                {chapter.title}
-              </div>
-            </a>
-          ))}
-        </div>
-
-        {/* Populated Documentary Chapter Spreads */}
-        <div className="divide-y divide-[#DDD6C9]">
-          {MONOGRAPH_CHAPTERS.map((chapter, i) => {
-            const plate = plates[chapter.plateIndex];
-            if (!plate) return null;
-            const imageOnRight = i % 2 === 1;
-
-            return (
-              <article
-                key={chapter.id}
-                id={chapter.id}
-                className="scroll-mt-14 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-stretch"
-              >
-                {/* Archival Plate Image */}
-                <div
-                  className={`lg:col-span-5 flex flex-col ${
-                    imageOnRight ? 'lg:order-2' : 'lg:order-1'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectPlate(plate)}
-                    className="group relative w-full aspect-[3/4] bg-[#F2EEE6] overflow-hidden text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]"
-                    aria-label={`Open ${plate.label} plate viewer`}
-                  >
-                    {plate.image ? (
-                      <img
-                        src={plate.image}
-                        alt={`${plate.label} — ${plate.title}`}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-[center_30%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center border border-[#DDD6C9] p-6">
-                        <span className="font-display text-4xl text-[#787066]">
-                          {plate.label}
-                        </span>
-                        <span className="mt-2 font-mono text-xs text-[#635C52]">
-                          Click to add photograph
-                        </span>
-                      </div>
-                    )}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent p-5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between">
-                      <span className="text-xs font-mono text-[#FAF9F5] tracking-wider uppercase">
-                        Inspect Plate
-                      </span>
-                      <ArrowUpRight className="w-4 h-4 text-[#FAF9F5]" />
-                    </div>
-                  </button>
-                  <div className="mt-3 flex items-center justify-between text-xs text-[#635C52]">
-                    <span className="font-serif italic">
-                      Fig. {chapter.number} — {plate.title}
-                    </span>
-                    <span className="font-mono tabular-nums text-[#787066]">
-                      {plate.accession}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Editorial Essay & Accession Column */}
-                <div
-                  className={`lg:col-span-7 flex flex-col justify-center ${
-                    imageOnRight ? 'lg:order-1' : 'lg:order-2'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 font-mono text-xs text-[#635C52] tracking-wider uppercase mb-4">
-                    <span className="tabular-nums">Chapter {chapter.number}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{chapter.label}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{chapter.ageRange}</span>
-                  </div>
-
-                  <h3 className="font-display text-3xl md:text-5xl font-medium text-[#1C1917] tracking-tight leading-[1.08] text-balance mb-6">
-                    {chapter.title}
-                  </h3>
-
-                  <p className="font-display italic text-xl md:text-2xl text-[#635C52] leading-snug mb-8 max-w-2xl border-y border-[#DDD6C9] py-5">
-                    {chapter.epigraph}
-                  </p>
-
-                  <div className="space-y-5 max-w-[65ch] text-[15px] md:text-base text-[#1C1917]/90 leading-[1.75]">
-                    <p className="monograph-dropcap">{plate.note}</p>
-                    <p className="text-[#635C52]">{chapter.essay[1]}</p>
-                  </div>
-
-                  {/* Accession Metadata Definition List */}
-                  <dl className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#DDD6C9]">
-                    <div>
-                      <dt className="font-mono text-[11px] uppercase tracking-wider text-[#787066] mb-1">
-                        Recorded
-                      </dt>
-                      <dd className="text-sm text-[#1C1917]">{plate.date}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-mono text-[11px] uppercase tracking-wider text-[#787066] mb-1">
-                        Setting
-                      </dt>
-                      <dd className="text-sm text-[#1C1917]">{plate.location}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-mono text-[11px] uppercase tracking-wider text-[#787066] mb-1">
-                        Medium
-                      </dt>
-                      <dd className="text-sm text-[#1C1917]">
-                        {plate.medium || 'Archival portrait'}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {/* Quiet inline actions */}
-                  <div className="mt-8 flex flex-wrap items-center gap-6">
-                    <button
-                      type="button"
-                      onClick={() => onSelectPlate(plate)}
-                      className="text-xs font-medium uppercase tracking-widest text-[#1C1917] border-b border-[#1C1917] pb-1 hover:text-[#8B452F] hover:border-[#8B452F] transition-colors cursor-pointer"
-                    >
-                      Open Plate &amp; Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onFocusOnSphere(plate.index)}
-                      className="text-xs font-medium uppercase tracking-widest text-[#635C52] hover:text-[#1C1917] transition-colors cursor-pointer"
-                    >
-                      Locate on Sphere
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        {/* Reserved Future Chapter Signatures */}
-        <div className="pt-14 border-t border-[#DDD6C9]">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="font-mono text-xs tracking-widest uppercase text-[#787066] mb-2">
-                Upcoming Signatures
-              </p>
-              <h3 className="font-display text-2xl md:text-3xl font-medium text-[#1C1917]">
-                Unwritten Chapters Ahead
-              </h3>
-            </div>
-            <p className="text-xs text-[#635C52]">
-              Select any reserved volume to upload its opening photograph.
+          <div className="flex flex-col sm:items-end gap-4">
+            <p className="text-[15px] text-[#635C52] max-w-md md:text-right leading-relaxed">
+              Video reels and spoken messages recorded by family members for Tatenda to revisit as he grows.
             </p>
+            <button
+              type="button"
+              onClick={handleOpenAddNew}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] bg-[#1C1917] text-[#FAF9F5] text-xs font-medium hover:bg-[#8B452F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Family Video</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Filter & Count Strip */}
+        <div className="py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DDD6C9]">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F2EEE6] border border-[#DDD6C9] self-start">
+            {(
+              [
+                { id: 'all', label: 'All Reels', count: reels.length },
+                { id: 'added', label: 'Added', count: addedCount },
+                { id: 'reserved', label: 'Open', count: reservedCount },
+              ] as Array<{ id: ReelFilter; label: string; count: number }>
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  filter === tab.id
+                    ? 'bg-[#FAF9F5] text-[#1C1917] shadow-xs'
+                    : 'text-[#635C52] hover:text-[#1C1917]'
+                }`}
+              >
+                {tab.label}
+                <span className="ml-1.5 font-mono text-[11px] tabular-nums text-[#787066]">
+                  {tab.count}
+                </span>
+              </button>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FUTURE_CHAPTER_SIGNATURES.map((sig) => {
-              const matchedPlate = plates.find((p) => p.ageYear === sig.ageYear && p.isAnnualMilestone);
-              const hasPhoto = Boolean(matchedPlate?.image);
+          <div className="flex items-center gap-2 text-xs text-[#635C52] font-mono tabular-nums">
+            <Film className="w-3.5 h-3.5 text-[#787066]" />
+            <span>
+              {addedCount} of {reels.length} family reels recorded
+            </span>
+          </div>
+        </div>
 
+        {/* Family Video Messages Grid */}
+        {filteredReels.length === 0 ? (
+          <div className="py-16 text-center border-b border-[#DDD6C9]">
+            <p className="font-display text-2xl text-[#1C1917]">No reels in this view yet</p>
+            <p className="mt-2 text-sm text-[#635C52]">
+              Switch back to All Reels or add a new family video message above.
+            </p>
+          </div>
+        ) : (
+          <div className="py-12 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+            {filteredReels.map((entry) => {
+              const filled = hasVideo(entry);
               return (
-                <button
-                  key={sig.number}
-                  type="button"
-                  onClick={() => matchedPlate && onSelectPlate(matchedPlate)}
-                  className="group flex flex-col justify-between text-left bg-[#F2EEE6]/70 border border-[#DDD6C9] hover:border-[#1C1917] transition-colors p-6 md:p-8 min-h-[260px] cursor-pointer"
+                <article
+                  key={entry.id}
+                  className="flex flex-col border-b border-[#DDD6C9] pb-8"
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="font-mono text-xs text-[#787066] tabular-nums">
-                      Chapter {sig.number} · {sig.label}
+                  <VideoReelFrame
+                    entry={entry}
+                    onOpen={() => setEditing({ entry })}
+                  />
+
+                  <div className="mt-4 flex items-center justify-between gap-3 text-xs font-mono text-[#787066]">
+                    <div className="truncate">
+                      <span className="tabular-nums text-[#1C1917]">Reel {entry.reelNumber}</span>
+                      <span className="mx-2" aria-hidden="true">·</span>
+                      <span>{entry.memberName}</span>
+                      <span className="mx-2" aria-hidden="true">·</span>
+                      <span>{entry.relationship}</span>
+                    </div>
+                    <span className="shrink-0 tabular-nums">
+                      {filled ? entry.date : 'Open'}
                     </span>
-                    <Plus className="w-4 h-4 text-[#787066] group-hover:text-[#8B452F] transition-colors shrink-0" />
                   </div>
 
-                  {hasPhoto && matchedPlate?.image ? (
-                    <div className="my-5 aspect-[4/3] w-full overflow-hidden bg-[#EAE5DA]">
-                      <img
-                        src={matchedPlate.image}
-                        alt={matchedPlate.title}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-[center_30%] group-hover:scale-[1.03] transition-transform duration-500"
-                      />
-                    </div>
-                  ) : (
-                    <div className="my-8 border-t border-b border-dashed border-[#DDD6C9] py-6 flex items-center justify-center">
-                      <span className="font-display text-5xl text-[#787066]/70 group-hover:text-[#1C1917] transition-colors">
-                        {sig.label}
-                      </span>
-                    </div>
-                  )}
+                  <h3 className="mt-2 font-display text-2xl md:text-3xl font-medium text-[#1C1917] tracking-tight">
+                    {entry.title}
+                  </h3>
 
-                  <div>
-                    <h4 className="font-display text-2xl font-medium text-[#1C1917] mb-1">
-                      {hasPhoto && matchedPlate ? matchedPlate.title : sig.title}
-                    </h4>
-                    <p className="text-xs text-[#635C52]">
-                      {hasPhoto && matchedPlate
-                        ? matchedPlate.date
-                        : sig.subtitle}
-                    </p>
+                  <p className="mt-2 text-[15px] text-[#635C52] leading-relaxed whitespace-pre-line flex-1">
+                    {entry.message || 'Ready for a personal note accompanying this family video.'}
+                  </p>
+
+                  <div className="mt-5 flex items-center gap-5">
+                    <button
+                      type="button"
+                      onClick={() => setEditing({ entry })}
+                      className="text-xs font-medium uppercase tracking-widest text-[#1C1917] border-b border-[#1C1917] pb-0.5 hover:text-[#8B452F] hover:border-[#8B452F] transition-colors cursor-pointer"
+                    >
+                      {filled ? 'Edit Video & Message' : 'Add Video & Message'}
+                    </button>
                   </div>
-                </button>
+                </article>
               );
             })}
           </div>
-        </div>
+        )}
       </div>
+
+      {/* Family Video Upload & Message Editor Modal */}
+      <AnimatePresence>
+        {editing && (
+          <Suspense fallback={null}>
+            <FamilyVideoModal
+              entry={editing.entry}
+              isNew={editing.isNew}
+              onClose={() => setEditing(null)}
+              onSave={handleSaveReel}
+              onDelete={handleDeleteReel}
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
