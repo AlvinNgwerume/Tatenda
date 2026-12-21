@@ -322,15 +322,13 @@ export default function GalleryGlobe({
       onPointerCancel={handlePointerUp}
     >
       {/* Subtle top-left editorial label anchored quietly over the 3D gallery */}
-      <div className="pointer-events-none absolute top-6 left-6 md:left-10 z-20 max-w-sm">
-        <p className="font-mono text-[11px] tracking-widest uppercase text-[#635C52] mb-1.5">
-          Interactive Sphere · 48 Plates
-        </p>
+      <div className="pointer-events-none absolute top-6 left-6 md:left-10 z-20 max-w-xs sm:max-w-md">
         <h2 className="font-display text-3xl md:text-[38px] font-medium text-[#1C1917] leading-[1.06] tracking-tight text-balance">
           Explore Tata&apos;s World!
         </h2>
-        <p className="text-[13px] text-[#635C52] mt-2 leading-relaxed hidden sm:block">
-          Drag slowly to drift or flick to spin fast; scroll to pass inside the sphere.
+        <p className="text-[13px] text-[#635C52] mt-2 leading-relaxed">
+          From fearless adventures and family snuggles to dramatic floor collapses, or as we
+          call it: I&apos;m not crying, I&apos;m just passionately expressing my snack needs!
         </p>
       </div>
 

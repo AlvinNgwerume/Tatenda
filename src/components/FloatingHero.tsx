@@ -42,32 +42,12 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     scrollFactor: -0.24,
     tiltDeg: 3,
   },
-  {
-    key: 'age2',
-    label: '@2',
-    caption: 'PL. 02 · Garden Path',
-    className: 'bottom-[19%] left-[7%] md:left-[12%] w-24 sm:w-32 lg:w-40 hidden sm:block',
-    floatClass: 'animate-hero-float-c',
-    pointerFactor: -38,
-    scrollFactor: -0.32,
-    tiltDeg: 2.2,
-  },
-  {
-    key: 'age3',
-    label: '@3',
-    caption: 'PL. 03 · Present Day',
-    className: 'bottom-[17%] right-[6%] md:right-[11%] w-26 sm:w-36 lg:w-44 hidden sm:block',
-    floatClass: 'animate-hero-float-d',
-    pointerFactor: 24,
-    scrollFactor: -0.14,
-    tiltDeg: -2.5,
-  },
 ];
 
 /**
  * Floating Parallax Hero inspired by ambient multi-layered parallax portfolios.
  * Features reactive magnetic cursor depth, scroll-linked mountain ridges, drifting clouds,
- * floating monograph portrait cards (Birth, @1, @2, @3), and a seamless bottom melt into
+ * floating monograph portrait cards (Birth, @1), and a seamless bottom melt into
  * the #FAF9F5 archival paper canvas hosting the 3D Sphere.
  */
 export default function FloatingHero({
@@ -347,8 +327,7 @@ export default function FloatingHero({
         </h1>
 
         <p className="mt-5 text-[15px] sm:text-base text-[#364F68] max-w-xl mx-auto leading-relaxed">
-          Recorded chapters from birth through Tatenda&rsquo;s milestones, accompanied by
-          archival letters from family for the years ahead.{' '}
+          Small shoes, giant leaps: A living archive of curiosity, chaos, and growing up.{' '}
           <Heart
             className="inline-block w-4 h-4 text-[#8B452F] fill-[#8B452F] align-[-2px] ml-0.5"
             aria-label="heart"
@@ -374,17 +353,6 @@ export default function FloatingHero({
           </button>
         </div>
       </div>
-
-      {/* Quiet bottom scroll cue anchored cleanly above horizon */}
-      <button
-        type="button"
-        onClick={onExploreSphere}
-        aria-label="Scroll down to interactive 3D Sphere"
-        className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center gap-2 max-w-[92vw] min-h-[44px] px-4 py-2 text-[11px] font-mono tracking-wide text-[#4B5A68] hover:text-[#1C1917] text-center whitespace-normal sm:whitespace-nowrap leading-snug transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B452F]"
-      >
-        <span>I&apos;m not crying, I&apos;m just passionately expressing my snack needs!</span>
-        <ArrowDown className="w-3.5 h-3.5 shrink-0 animate-chapters-arrow" />
-      </button>
     </section>
   );
 }
