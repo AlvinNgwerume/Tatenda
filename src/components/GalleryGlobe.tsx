@@ -115,7 +115,22 @@ export default function GalleryGlobe({
   const [cameraZ, setCameraZ] = useState(getDefaultCameraZ());
   const [dockExpanded, setDockExpanded] = useState(true);
   const [activeJump, setActiveJump] = useState<string | null>('birth');
+  const [isInView, setIsInView] = useState(true);
   const tooltipRef = useRef<HTMLDivElement>(null);
+
+  // Pause 3D WebGL frame loop whenever the sphere section scrolls completely off-screen
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { rootMargin: '200px 0px' }
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   const isInsideSphere = cameraZ < GLOBE_RADIUS * 0.45;
   const clampTargetZ = (z: number) => Math.max(MIN_CAMERA_Z, Math.min(getMaxCameraZ(), z));
@@ -193,9 +208,30 @@ export default function GalleryGlobe({
     if (!container) return;
 
     const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      lastInteractionTime.current = Date.now();
-      targetZ.current = clampTargetZ(targetZ.current + e.deltaY * 0.015);
+      const wantsZoom = e.ctrlKey || e.metaKey || e.shiftKey;
+      const defaultZ = getDefaultCameraZ();
+      const zoomedIn = targetZ.current < defaultZ - 0.35;
+
+      // Always intercept trackpad pinch / modifier+wheel for smooth zoom.
+      // When already zoomed inside the sphere, allow wheel zoom until returning to default distance,
+      // so normal vertical scrolling never traps visitors from reaching Chapters or Timeline.
+      if (wantsZoom) {
+        e.preventDefault();
+        lastInteractionTime.current = Date.now();
+        targetZ.current = clampTargetZ(targetZ.current + e.deltaY * (e.ctrlKey ? 0.045 : 0.018));
+        return;
+      }
+
+      if (zoomedIn) {
+        const nextZ = targetZ.current + e.deltaY * 0.015;
+        if (nextZ < defaultZ) {
+          e.preventDefault();
+          lastInteractionTime.current = Date.now();
+          targetZ.current = clampTargetZ(nextZ);
+        } else {
+          targetZ.current = defaultZ;
+        }
+      }
     };
 
     const getTouchDistance = (touches: TouchList) => {
@@ -334,6 +370,7 @@ export default function GalleryGlobe({
 
       {/* 3D Spherical WebGL Canvas */}
       <Canvas
+        frameloop={isInView ? 'always' : 'demand'}
         dpr={isSoftwareGl ? 1 : [1, 2]}
         gl={{
           antialias: !isSoftwareGl,

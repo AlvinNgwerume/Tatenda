@@ -11,7 +11,7 @@ interface ToddlerLoadingScreenProps {
  * exit revealing the Floating Parallax Hero underneath.
  */
 export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScreenProps) {
-  const [progress, setProgress] = useState(0);
+  const [displayPercent, setDisplayPercent] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
   const [reducedMotion] = useState(() =>
     typeof window !== 'undefined'
@@ -25,6 +25,12 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
+  // Direct DOM refs so 60/120fps animation runs off React's render loop
+  const glowRef = useRef<HTMLDivElement>(null);
+  const wordmarkWrapRef = useRef<HTMLDivElement>(null);
+  const wordmarkFillRef = useRef<HTMLSpanElement>(null);
+  const barFillRef = useRef<HTMLDivElement>(null);
+
   const schedule = (fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
     timersRef.current.push(id);
@@ -37,19 +43,37 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
     onCompleteRef.current();
   };
 
+  const applyProgressStyles = (pct: number) => {
+    const clamped = Math.max(0, Math.min(100, pct));
+    if (glowRef.current) {
+      glowRef.current.style.transform = `translate3d(-50%, ${12 - clamped * 0.12}%, 0)`;
+    }
+    if (wordmarkWrapRef.current) {
+      wordmarkWrapRef.current.style.transform = `translate3d(0, ${(1 - clamped / 100) * 16}px, 0)`;
+    }
+    if (wordmarkFillRef.current) {
+      wordmarkFillRef.current.style.clipPath = `inset(${Math.max(0, 100 - clamped)}% 0 0 0)`;
+    }
+    if (barFillRef.current) {
+      barFillRef.current.style.transform = `scaleX(${clamped / 100})`;
+    }
+  };
+
   const beginExit = () => {
     if (exitStartedRef.current) return;
     exitStartedRef.current = true;
-    setProgress(100);
+    applyProgressStyles(100);
+    setDisplayPercent(100);
     setIsExiting(true);
-    schedule(finishOnce, reducedMotion ? 260 : 880);
+    schedule(finishOnce, reducedMotion ? 220 : 620);
   };
 
   useEffect(() => {
     let rafId = 0;
     let pageReady = document.readyState === 'complete';
     let fontReady = !document.fonts;
-    let imgReady = false;
+    let loadedImages = 0;
+    const totalImages = 2;
 
     const handleLoad = () => {
       pageReady = true;
@@ -64,41 +88,58 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
       });
     }
 
-    const heroImg = new Image();
-    heroImg.onload = () => {
-      imgReady = true;
+    const markImageDone = () => {
+      loadedImages += 1;
     };
-    heroImg.onerror = () => {
-      imgReady = true;
-    };
-    heroImg.src = '/assets/tatenda-card.jpg';
 
-    const minDurationMs = reducedMotion ? 550 : 2100;
-    const hardCapMs = 4500;
+    ['/assets/tatenda-card.jpg', '/assets/sphere/birth-family-thumb.jpg'].forEach((src) => {
+      const img = new Image();
+      img.onload = markImageDone;
+      img.onerror = markImageDone;
+      img.src = src;
+    });
+
+    const minDurationMs = reducedMotion ? 350 : 1200;
+    const hardCapMs = 3400;
     const startTime = performance.now();
+    let lastTime = startTime;
     let visualProgress = 0;
+    let lastReportedInt = -1;
 
     const tick = (now: number) => {
       if (exitStartedRef.current) return;
 
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
       const elapsed = now - startTime;
-      const assetsReady = (pageReady && fontReady && imgReady) || elapsed >= hardCapMs;
+      const assetsReady =
+        (pageReady && fontReady && loadedImages >= totalImages) || elapsed >= hardCapMs;
       const timeFraction = Math.min(1, elapsed / minDurationMs);
 
-      // Smooth accelerating curve toward 100
       const easedTime = 1 - Math.pow(1 - timeFraction, 2.15);
       const target = assetsReady ? easedTime * 100 : Math.min(92, easedTime * 100);
-      visualProgress += (target - visualProgress) * 0.16;
+      const blend = 1 - Math.exp(-9 * dt);
+      visualProgress += (target - visualProgress) * blend;
 
-      if (assetsReady && timeFraction >= 1 && visualProgress > 99.1) {
+      const clamped = Math.min(assetsReady ? 100 : 92, Math.max(0, visualProgress));
+      applyProgressStyles(clamped);
+
+      const rounded = Math.round(clamped);
+      if (rounded !== lastReportedInt) {
+        lastReportedInt = rounded;
+        setDisplayPercent(rounded);
+      }
+
+      if (assetsReady && timeFraction >= 1 && visualProgress > 99) {
         beginExit();
         return;
       }
 
-      setProgress(Math.min(assetsReady ? 100 : 92, Math.max(0, visualProgress)));
       rafId = window.requestAnimationFrame(tick);
     };
 
+    applyProgressStyles(0);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
@@ -110,9 +151,7 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const displayPercent = Math.round(progress);
   const formattedPercent = String(displayPercent).padStart(2, '0');
-  const clamped = Math.max(0, Math.min(100, progress));
 
   return (
     <div
@@ -127,7 +166,7 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
         className={`relative w-full h-full flex flex-col justify-between bg-gradient-to-b from-[#132030] via-[#1C2F45] to-[#263F5A] text-[#FAF9F5] will-change-transform ${
           reducedMotion
             ? isExiting
-              ? 'opacity-0 transition-opacity duration-[250ms]'
+              ? 'opacity-0 transition-opacity duration-[200ms]'
               : 'opacity-100'
             : ''
         }`}
@@ -136,7 +175,7 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
             ? {
                 transform: isExiting ? 'translate3d(0, -102%, 0)' : 'translate3d(0, 0, 0)',
                 transition: isExiting
-                  ? 'transform 820ms cubic-bezier(0.76, 0, 0.24, 1)'
+                  ? 'transform 580ms cubic-bezier(0.76, 0, 0.24, 1)'
                   : 'none',
               }
             : undefined
@@ -145,14 +184,14 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
         {/* Ambient horizon silhouette + soft cloud mist glow */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
           <div
-            className="absolute bottom-[-18%] left-1/2 -translate-x-1/2 w-[110vw] h-[55vh] rounded-full bg-[#7FA7C9]/20 blur-3xl transition-transform duration-700"
+            ref={glowRef}
+            className="absolute bottom-[-18%] left-1/2 w-[110vw] h-[55vh] rounded-full bg-[#7FA7C9]/20 blur-3xl will-change-transform"
             style={{
-              transform: `translate(-50%, ${isExiting ? '-18%' : `${12 - clamped * 0.12}%`})`,
+              transform: isExiting ? 'translate3d(-50%, -18%, 0)' : 'translate3d(-50%, 12%, 0)',
+              transition: isExiting ? 'transform 520ms cubic-bezier(0.76, 0, 0.24, 1)' : 'none',
             }}
           />
-          <div
-            className="absolute top-[-20%] right-[-10%] w-[520px] h-[520px] rounded-full bg-[#BBD7EC]/10 blur-3xl"
-          />
+          <div className="absolute top-[-20%] right-[-10%] w-[520px] h-[520px] rounded-full bg-[#BBD7EC]/10 blur-3xl" />
 
           {/* Subtle parallax mountain horizon line seated quietly at bottom */}
           <svg
@@ -173,7 +212,7 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
 
         {/* Top Bar: Quiet monograph label & live tabular readout */}
         <div
-          className="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-10 pt-8 md:pt-10 flex items-center justify-between transition-opacity duration-300"
+          className="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-10 pt-8 md:pt-10 flex items-center justify-between transition-opacity duration-250"
           style={{ opacity: isExiting ? 0 : 1 }}
         >
           <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C8DAEA]">
@@ -187,27 +226,32 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
         {/* Centerpiece: Oversized "TaTa" kinetic wordmark with rising ink fill */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
           <div
-            className="relative inline-block transition-all duration-500"
+            ref={wordmarkWrapRef}
+            className="relative inline-block will-change-transform"
             style={{
               transform: isExiting
-                ? 'translate3d(0, -32px, 0) scale(0.96)'
-                : `translate3d(0, ${(1 - clamped / 100) * 18}px, 0)`,
+                ? 'translate3d(0, -28px, 0) scale(0.96)'
+                : 'translate3d(0, 16px, 0)',
               opacity: isExiting ? 0 : 1,
+              transition: isExiting
+                ? 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease-out'
+                : 'none',
             }}
           >
             {/* Base translucent ghost layer */}
-            <h1
+            <span
               aria-hidden="true"
-              className="font-display font-medium tracking-[-0.03em] leading-none text-[clamp(5.5rem,20vw,14rem)] text-[#FAF9F5]/16 select-none"
+              className="block font-display font-medium tracking-[-0.03em] leading-none text-[clamp(5.5rem,20vw,14rem)] text-[#FAF9F5]/16 select-none"
             >
               TaTa
-            </h1>
+            </span>
 
             {/* Crisp clipped foreground layer rising smoothly from bottom to top */}
             <span
+              ref={wordmarkFillRef}
               className="font-display font-medium tracking-[-0.03em] leading-none text-[clamp(5.5rem,20vw,14rem)] text-[#FAF9F5] absolute inset-0 select-none will-change-[clip-path]"
               style={{
-                clipPath: `inset(${Math.max(0, 100 - clamped)}% 0 0 0)`,
+                clipPath: 'inset(100% 0 0 0)',
               }}
             >
               TaTa
@@ -216,35 +260,33 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
 
           {/* Crisp single hairline progress rule directly beneath TaTa */}
           <div
-            className="mt-6 sm:mt-8 w-56 sm:w-72 h-[1px] bg-[#FAF9F5]/20 overflow-hidden transition-opacity duration-300"
+            className="mt-6 sm:mt-8 w-56 sm:w-72 h-[1px] bg-[#FAF9F5]/20 overflow-hidden transition-opacity duration-200"
             style={{ opacity: isExiting ? 0 : 1 }}
           >
             <div
+              ref={barFillRef}
               className="h-full bg-[#FAF9F5] origin-left will-change-transform"
-              style={{ transform: `scaleX(${clamped / 100})` }}
+              style={{ transform: 'scaleX(0)' }}
             />
           </div>
 
           <p
-            className="mt-4 font-mono text-[11px] uppercase tracking-[0.26em] text-[#B8CDE0] transition-opacity duration-300"
+            className="mt-4 font-mono text-[11px] uppercase tracking-[0.26em] text-[#B8CDE0] transition-opacity duration-200"
             style={{ opacity: isExiting ? 0 : 0.9 }}
           >
             Tatenda Ngwerume
           </p>
         </div>
 
-        {/* Quiet Footer: Skip control */}
+        {/* Quiet Footer: Skip control aligned right */}
         <div
-          className="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-10 pb-8 md:pb-10 flex items-center justify-between transition-opacity duration-200"
+          className="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-10 pb-8 md:pb-10 flex items-center justify-end transition-opacity duration-200"
           style={{ opacity: isExiting ? 0 : 1 }}
         >
-          <span className="font-mono text-[11px] text-[#9FB8CE] hidden sm:inline">
-            Birth through @3 · 48 Plates
-          </span>
           <button
             type="button"
             onClick={beginExit}
-            className="ml-auto px-4 py-2 min-h-[40px] text-xs font-medium text-[#E8F1F8] border border-[#FAF9F5]/25 hover:bg-[#FAF9F5]/10 hover:border-[#FAF9F5]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAF9F5]"
+            className="px-4 py-2 min-h-[40px] text-xs font-medium text-[#E8F1F8] border border-[#FAF9F5]/25 hover:bg-[#FAF9F5]/10 hover:border-[#FAF9F5]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAF9F5]"
           >
             Skip
           </button>
@@ -259,7 +301,7 @@ export default function ToddlerLoadingScreen({ onComplete }: ToddlerLoadingScree
           style={{
             transform: isExiting ? 'translate3d(0, -104%, 0)' : 'translate3d(0, 0, 0)',
             transition: isExiting
-              ? 'transform 940ms cubic-bezier(0.76, 0, 0.24, 1) 50ms'
+              ? 'transform 680ms cubic-bezier(0.76, 0, 0.24, 1) 40ms'
               : 'none',
           }}
         />

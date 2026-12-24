@@ -73,22 +73,36 @@ export default function FloatingHero({
     }));
   }, [plates]);
 
-  // Compositor-only magnetic pointer & scroll-linked parallax (zero React re-renders)
+  // Compositor-only magnetic pointer & scroll-linked parallax (on-demand RAF, paused off-screen)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
+    const sectionEl = sectionRef.current;
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
-    let scrollY = window.scrollY;
+    let scrollTarget = window.scrollY;
+    let scrollCurrent = window.scrollY;
+    let isVisible = true;
     let rafId = 0;
+    let lastTime = 0;
 
-    const applyTransforms = () => {
-      current.x += (target.x - current.x) * 0.08;
-      current.y += (target.y - current.y) * 0.08;
+    const applyTransforms = (now: number) => {
+      rafId = 0;
+      if (!isVisible) return;
 
-      const s = Math.max(0, Math.min(900, scrollY));
+      const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 1 / 60;
+      lastTime = now;
+
+      const pointerBlend = 1 - Math.exp(-6.5 * dt);
+      const scrollBlend = 1 - Math.exp(-14 * dt);
+
+      current.x += (target.x - current.x) * pointerBlend;
+      current.y += (target.y - current.y) * pointerBlend;
+      scrollCurrent += (scrollTarget - scrollCurrent) * scrollBlend;
+
+      const s = Math.max(0, Math.min(900, scrollCurrent));
 
       if (sunRef.current) {
         sunRef.current.style.transform = `translate3d(${current.x * -14}px, ${current.y * -10 + s * 0.22}px, 0)`;
@@ -120,31 +134,66 @@ export default function FloatingHero({
         el.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${cfg.tiltDeg}deg)`;
       });
 
+      const pointerDelta = Math.abs(target.x - current.x) + Math.abs(target.y - current.y);
+      const scrollDelta = Math.abs(scrollTarget - scrollCurrent);
+      if (pointerDelta > 0.001 || scrollDelta > 0.25) {
+        rafId = window.requestAnimationFrame(applyTransforms);
+      } else {
+        lastTime = 0;
+      }
+    };
+
+    const scheduleFrame = () => {
+      if (!isVisible || rafId) return;
       rafId = window.requestAnimationFrame(applyTransforms);
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || !isVisible) return;
       target.x = (e.clientX / window.innerWidth) * 2 - 1;
       target.y = (e.clientY / window.innerHeight) * 2 - 1;
+      scheduleFrame();
     };
 
     const handlePointerLeave = () => {
       target.x = 0;
       target.y = 0;
+      scheduleFrame();
     };
 
     const handleScroll = () => {
-      scrollY = window.scrollY;
+      scrollTarget = window.scrollY;
+      scheduleFrame();
     };
+
+    const observer =
+      sectionEl && 'IntersectionObserver' in window
+        ? new IntersectionObserver(
+            ([entry]) => {
+              isVisible = entry.isIntersecting;
+              if (isVisible) {
+                scrollTarget = window.scrollY;
+                scheduleFrame();
+              } else if (rafId) {
+                window.cancelAnimationFrame(rafId);
+                rafId = 0;
+                lastTime = 0;
+              }
+            },
+            { rootMargin: '120px 0px' }
+          )
+        : null;
+
+    if (observer && sectionEl) observer.observe(sectionEl);
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.addEventListener('pointerleave', handlePointerLeave);
     window.addEventListener('scroll', handleScroll, { passive: true });
-    rafId = window.requestAnimationFrame(applyTransforms);
+    scheduleFrame();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('scroll', handleScroll);

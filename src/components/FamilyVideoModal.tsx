@@ -37,6 +37,8 @@ export default function FamilyVideoModal({
   const [isSaving, setIsSaving] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isSavingRef = useRef(false);
+  isSavingRef.current = isSaving;
 
   // Lock background page scroll and support Escape key close
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function FamilyVideoModal({
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isSavingRef.current) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -145,7 +147,7 @@ export default function FamilyVideoModal({
       transition={{ duration: 0.22 }}
       className="fixed inset-0 z-50 bg-[#1C1917]/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !isSavingRef.current) onClose();
       }}
     >
       <motion.div

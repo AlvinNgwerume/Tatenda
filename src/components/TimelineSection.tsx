@@ -125,11 +125,11 @@ export default function TimelineSection({
         </div>
 
         {/* Thin Hairline Archive Progress Indicator */}
-        <div className="w-full h-1 bg-[#DDD6C9]/60 mb-6">
+        <div className="w-full h-1 bg-[#DDD6C9]/60 mb-6 overflow-hidden">
           <div
-            className="h-full bg-[#8B452F] transition-all duration-500"
+            className="h-full w-full bg-[#8B452F] origin-left transition-transform duration-500 ease-out"
             style={{
-              width: `${Math.max(4, (recordedCount / Math.max(1, annualMilestones.length)) * 100)}%`,
+              transform: `scaleX(${Math.max(0.04, recordedCount / Math.max(1, annualMilestones.length))})`,
             }}
           />
         </div>
@@ -184,7 +184,7 @@ export default function TimelineSection({
                 <div
                   key={plate.id}
                   id={`timeline-card-${plate.id}`}
-                  className="sticky scroll-mt-24 will-change-transform"
+                  className="sticky scroll-mt-24"
                   style={{
                     top: `${stickyTopPx}px`,
                     zIndex: idx + 1,
@@ -193,8 +193,8 @@ export default function TimelineSection({
                   <article
                     className={`w-full grid grid-cols-1 md:grid-cols-12 border overflow-hidden transition-shadow duration-300 ${
                       isRecorded
-                        ? 'bg-[#FAF9F5] border-[#CFC6B6] shadow-[0_14px_40px_rgba(28,25,23,0.12)]'
-                        : 'bg-[#F6F3EC] border-[#DDD6C9] shadow-[0_10px_28px_rgba(28,25,23,0.08)]'
+                        ? 'bg-[#FAF9F5] border-[#CFC6B6] shadow-[0_8px_24px_rgba(28,25,23,0.09)]'
+                        : 'bg-[#F6F3EC] border-[#DDD6C9] shadow-[0_6px_18px_rgba(28,25,23,0.06)]'
                     }`}
                   >
                     {/* Subtle Top Index Strip Inside Each Rolled Card */}

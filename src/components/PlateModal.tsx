@@ -53,6 +53,8 @@ export default function PlateModal({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const isMountedRef = useRef(true);
+  const isSavingRef = useRef(false);
+  isSavingRef.current = isSaving;
   const cameraReqIdRef = useRef(0);
 
   const stopCamera = () => {
@@ -70,7 +72,7 @@ export default function PlateModal({
   useEffect(() => {
     isMountedRef.current = true;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isSavingRef.current) {
         stopCamera();
         onClose();
       }
@@ -173,6 +175,7 @@ export default function PlateModal({
       <div
         className="absolute inset-0 bg-[#1C1917]/45"
         onClick={() => {
+          if (isSavingRef.current) return;
           stopCamera();
           onClose();
         }}

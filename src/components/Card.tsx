@@ -351,6 +351,7 @@ export default function Card({
       quaternion={rotationQuaternion}
       ref={meshRef}
       geometry={geometry}
+      visible={Boolean(texture)}
       renderOrder={plate.image ? 2 : 1}
       onClick={(e) => {
         e.stopPropagation();

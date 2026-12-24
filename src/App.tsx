@@ -34,30 +34,98 @@ export default function App() {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   // Track scroll position for sticky header elevation & deterministic active nav link
+  // Uses cached section offsets + requestAnimationFrame throttle to prevent layout thrash
   useEffect(() => {
-    const onScroll = () => {
+    let rafId = 0;
+    let lastScrolled = false;
+    let lastSection: ActiveSection = 'hero';
+    let tops = { archive: 0, chapters: 0, timeline: 0 };
+
+    const measureOffsets = () => {
+      tops = {
+        archive: document.getElementById('archive')?.offsetTop ?? Number.MAX_SAFE_INTEGER,
+        chapters: document.getElementById('chapters')?.offsetTop ?? Number.MAX_SAFE_INTEGER,
+        timeline: document.getElementById('timeline')?.offsetTop ?? Number.MAX_SAFE_INTEGER,
+      };
+    };
+
+    const updateScrollState = () => {
+      rafId = 0;
       const y = window.scrollY;
-      setIsScrolled(y > 16);
+      const nextScrolled = y > 16;
+      if (nextScrolled !== lastScrolled) {
+        lastScrolled = nextScrolled;
+        setIsScrolled(nextScrolled);
+      }
 
-      const archiveEl = document.getElementById('archive');
-      const chaptersEl = document.getElementById('chapters');
-      const timelineEl = document.getElementById('timeline');
       const probeY = y + 200;
+      let nextSection: ActiveSection = 'hero';
+      if (probeY >= tops.timeline) {
+        nextSection = 'timeline';
+      } else if (probeY >= tops.chapters) {
+        nextSection = 'chapters';
+      } else if (probeY >= tops.archive) {
+        nextSection = 'archive';
+      }
 
-      if (timelineEl && probeY >= timelineEl.offsetTop) {
-        setActiveSection('timeline');
-      } else if (chaptersEl && probeY >= chaptersEl.offsetTop) {
-        setActiveSection('chapters');
-      } else if (archiveEl && probeY >= archiveEl.offsetTop) {
-        setActiveSection('archive');
-      } else {
-        setActiveSection('hero');
+      if (nextSection !== lastSection) {
+        lastSection = nextSection;
+        setActiveSection(nextSection);
       }
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScrollState);
+    };
+
+    const onResize = () => {
+      measureOffsets();
+      onScroll();
+    };
+
+    const mainEl = document.querySelector('main');
+    const resizeObserver =
+      mainEl && 'ResizeObserver' in window
+        ? new ResizeObserver(() => {
+            measureOffsets();
+            onScroll();
+          })
+        : null;
+    if (resizeObserver && mainEl) resizeObserver.observe(mainEl);
+
+    measureOffsets();
+    updateScrollState();
+    const remeasureTimer = window.setTimeout(measureOffsets, 450);
+
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      resizeObserver?.disconnect();
+      window.clearTimeout(remeasureTimer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
+
+  // Silently warm lazy modal chunks after initial load so opening any plate or video reel is instant
+  useEffect(() => {
+    if (isInitialLoading) return;
+    const warm = () => {
+      void import('./components/PlateModal');
+      void import('./components/FamilyVideoModal');
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warm, { timeout: 1500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warm, 500);
+    return () => window.clearTimeout(timer);
+  }, [isInitialLoading]);
 
   // Lock background page scroll while loading screen or modal viewer/editor is open
   useEffect(() => {
@@ -182,19 +250,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full bg-[#FAF9F5] text-[#1C1917] flex flex-col">
-      {/* Light blue animated running toddler loading screen */}
-      <AnimatePresence>
-        {isInitialLoading && (
-          <ToddlerLoadingScreen
-            key="toddler-loading-screen"
-            onComplete={() => setIsInitialLoading(false)}
-          />
-        )}
-      </AnimatePresence>
+      {/* Ambient kinetic TaTa preloader */}
+      {isInitialLoading && (
+        <ToddlerLoadingScreen
+          key="toddler-loading-screen"
+          onComplete={() => setIsInitialLoading(false)}
+        />
+      )}
 
       {/* Strict 3-Zone Sticky Header Bar */}
       <header
-        className={`fixed top-0 inset-x-0 z-40 w-full transition-all duration-300 ease-out border-b px-5 md:px-10 ${
+        className={`fixed top-0 inset-x-0 z-40 w-full transition-[height,background-color,border-color,box-shadow] duration-300 ease-out border-b px-5 md:px-10 ${
           isScrolled
             ? 'h-14 bg-[#FAF9F5] border-[#DDD6C9] shadow-[0_6px_24px_rgba(28,25,23,0.08)]'
             : 'h-16 bg-[#FAF9F5]/95 border-[#DDD6C9]/80'
@@ -273,10 +339,10 @@ export default function App() {
         >
           <motion.div
             animate={{
-              scale: selectedPlate ? 0.92 : 1,
-              opacity: selectedPlate ? 0.28 : 1,
+              scale: selectedPlate ? 0.96 : 1,
+              opacity: selectedPlate ? 0.35 : 1,
             }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
             className={`w-full h-full ${selectedPlate ? 'pointer-events-none' : ''}`}
           >
             <GalleryGlobe
@@ -313,7 +379,7 @@ export default function App() {
           <div className="flex items-center gap-6 text-xs text-[#635C52]">
             <button
               type="button"
-              onClick={handleHomeClick}
+              onClick={() => scrollToSection('archive')}
               className="hover:text-[#1C1917] transition-colors cursor-pointer"
             >
               Sphere
